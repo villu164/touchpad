@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(ruby -v)",
+      "Bash(gem list *)",
+      "Bash(git -C . log --oneline -5)",
+      "Bash(git -C . status --short)",
+      "Bash(git -C . reset --soft HEAD~1)",
+      "Bash(git -C . log --oneline -3)",
+      "Bash(rg *)",
+      "Bash(ls *)",
+      "Bash(sips *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(ruby crunch.rb *)",
+      "Bash(ruby read_article.rb *)"
+    ]
+  },
+  "model": "fable"
+}
