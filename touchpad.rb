@@ -14,6 +14,7 @@
 
 require_relative "lib/touchpad/stream"
 require_relative "lib/touchpad/tracker"
+require_relative "lib/touchpad/slots"
 require_relative "lib/touchpad/osc"
 
 module Touchpad
@@ -23,6 +24,10 @@ module Touchpad
 
   def self.each_event(&block)
     Tracker.new(Stream.new).each_event(&block)
+  end
+
+  def self.each_slot_state(&block)
+    Slots.new(Stream.new).each_state(&block)
   end
 end
 

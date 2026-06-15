@@ -14,7 +14,9 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(ruby crunch.rb *)",
-      "Bash(ruby read_article.rb *)"
+      "Bash(ruby read_article.rb *)",
+      "WebFetch(domain:in-thread.sonic-pi.net)",
+      "WebFetch(domain:github.com)"
     ]
   },
   "model": "fable"

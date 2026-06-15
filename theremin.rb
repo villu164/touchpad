@@ -1,8 +1,16 @@
 #!/usr/bin/env ruby
 #
-# Theremin: X = pitch (continuous), Y = volume, finger size = filter cutoff.
-# Mapping happens here in Ruby; Sonic Pi just plays what it's told.
+# Theremin, state-sync edition: X = pitch (continuous), Y = volume,
+# finger size = filter cutoff.
+#
+# Instead of note_on/note_off events, every frame streams each slot's full
+# desired state, and releases are re-sent for 0.3s. Sonic Pi's sync drops
+# messages that arrive while a loop body is busy (sonic-pi issue #1839),
+# so any single message may be lost — but the next frame repairs it.
 # Pair with sonic_pi_touchpad_listener_script.rb running in Sonic Pi.
+#
+# Protocol, one message shape per slot:
+#   /pad/slot/N  gate(0|1), note, amp, size
 
 require_relative "touchpad"
 
@@ -21,29 +29,30 @@ def note_for(finger)
 end
 
 def amp_for(finger)
-  finger.y**1.5  # gentle curve: quiet at the bottom edge, full at the top
+  finger.y**1.5 # gentle curve: quiet at the bottom edge, full at the top
 end
 
 osc = Touchpad::OSC.new
-active = {}
 
-# Never leave notes hanging, even on Ctrl+C
+# Safety net: hard-off every slot on exit
 at_exit do
-  active.each_key { |id| osc.send_message("/trigger/note_off", id) }
+  3.times do
+    Touchpad::Slots::SLOT_COUNT.times do |slot|
+      osc.send_message("/pad/slot/#{slot}", 0, 0.0, 0.0, 0.0)
+    end
+    sleep 0.05
+  end
 end
 
 puts "Theremin running — touch the pad. (Ctrl+C to stop)"
 
-Touchpad.each_event do |event|
-  f = event.finger
-  case event.type
-  when :down
-    active[f.id] = true
-    osc.send_message("/trigger/note_on", f.id, note_for(f), amp_for(f), f.size)
-  when :move
-    osc.send_message("/trigger/note_control", f.id, note_for(f), amp_for(f), f.size)
-  when :up
-    active.delete(f.id)
-    osc.send_message("/trigger/note_off", f.id)
+Touchpad.each_slot_state do |states|
+  states.each do |slot, finger|
+    if finger
+      osc.send_message("/pad/slot/#{slot}", 1,
+                       note_for(finger), amp_for(finger), finger.size)
+    else
+      osc.send_message("/pad/slot/#{slot}", 0, 0.0, 0.0, 0.0)
+    end
   end
 end
